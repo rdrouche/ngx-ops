@@ -24,6 +24,7 @@ type Filter struct {
 	Status   string // « 404 » ou « 4xx »
 	Rule     string // égalité exacte (règle WAF / blocklist)
 	UA, Path string // contient (insensible à la casse)
+	PathMinLen int  // longueur minimale du chemin (0 = sans borne)
 }
 
 var statusRe = regexp.MustCompile(`^([1-5])(xx|\d\d)$`)
@@ -93,6 +94,9 @@ func (f Filter) build() (*builder, error) {
 	}
 	if f.Path != "" {
 		b.and("position(lower(" + b.add(f.Path) + ") in lower(path)) > 0")
+	}
+	if f.PathMinLen > 0 {
+		b.and("length(path) >= " + b.add(int32(f.PathMinLen)))
 	}
 	return b, nil
 }

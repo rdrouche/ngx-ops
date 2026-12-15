@@ -76,6 +76,13 @@ func (s *Server) parseFilter(r *http.Request, defWindow time.Duration) (store.Fi
 		}
 		*p.dst = v
 	}
+	if v := q.Get("path_min_len"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 2048 {
+			return f, badRequest("path_min_len hors bornes (1–2048)")
+		}
+		f.PathMinLen = n
+	}
 	if f.Source = q.Get("source"); f.Source != "" && !wire.ValidSource(f.Source) {
 		return f, badRequest("source inconnue")
 	}

@@ -43,7 +43,8 @@ function buildEventsQuery(q = {}, { maxLimit = 500, defaultLimit = 100 } = {}) {
   query.limit = Math.min(lim, maxLimit);
 
   const set = (name, ok, as = name) => {
-    const v = one(q[name]);
+    let v = one(q[name]);
+    if (typeof v === 'number') v = String(v);
     if (v === undefined || v === '') return;
     if (typeof v !== 'string' || !ok(v)) throw bad(name);
     query[as] = v; used.push(name);
@@ -55,6 +56,7 @@ function buildEventsQuery(q = {}, { maxLimit = 500, defaultLimit = 100 } = {}) {
   set('status', (v) => STATUS_RE.test(v.toLowerCase()));
   set('ip', validIpKey);
   set('path', (v) => v.length <= 200 && !CTRL_RE.test(v));
+  set('path_min_len', (v) => /^\d{1,4}$/.test(v) && Number(v) >= 1 && Number(v) <= 2048); // #139 : chemins anormalement longs
   set('ua', (v) => v.length <= 200 && !CTRL_RE.test(v));
   set('rule', (v) => v.length <= 120 && !CTRL_RE.test(v)); // noms de liste de blocage / règles : texte libre, sans contrôle
   set('cursor', (v) => CURSOR_RE.test(v));

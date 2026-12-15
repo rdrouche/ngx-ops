@@ -8,6 +8,8 @@
  *   GET /api/hub/v1/logstore/explorer/top?dimension=&…      classement (règles, chemins, UA, pays…) pour la vue attaques (#107, idem)
  *   GET /api/hub/v1/logstore/explorer/campaigns?hours=&min_ips=  signatures d'attaque vues depuis plusieurs IP (#107, idem, ≤ 7 j)
  *   GET /api/hub/v1/logstore/explorer/ip?ip=&hours=       fiche d'une IP, toutes instances et sites (#107, idem)
+ *   GET /api/hub/v1/logstore/explorer/hunts               catalogue des chasses aux indicateurs (#139, idem)
+ *   GET /api/hub/v1/logstore/explorer/hunts/run?hunt=&hours=&instance=&site=  exécute une chasse (#139, idem)
  */
 const { API_PREFIX } = require('../../lib/config');
 const { parseInstanceUrl } = require('../../lib/security');
@@ -16,6 +18,7 @@ const { shapeIps, union, merge } = require('./correlation');
 const { shapeOverview, INSTANCE_RE } = require('./model');
 const { fetchEvents, fetchIpHistory, fetchTop, fetchCampaigns } = require('./client');
 const { buildEventsQuery, buildTopQuery, buildCampaignsQuery, shapeCampaigns, shapeEvents, shapeIpHistory, shapeTop, validIpKey } = require('./explorer');
+const { catalogue, findHunt, runHunt } = require('./hunts');
 const net = require('node:net');
 
 const P = API_PREFIX;
@@ -107,6 +110,29 @@ module.exports = {
       const body = shapeIpHistory(raw, built.query.limit);
       await ctx.audit(session.username, 'logstore.explorer.ip', null, ip, { count: body.events.length, total: body.summary.total });
       return body;
+    });
+
+    // #139 : chasse aux indicateurs (catalogue prédéfini, recherche « contient » sur le log store). Mêmes garde-fous que l'explorateur ; débit plus strict.
+    router.get(`${P}/logstore/explorer/hunts`, { perm: perms.INDICATORS_VIEW, rate: rateEv }, async () => {
+      explorerOn();
+      return { hunts: catalogue() };
+    });
+    router.get(`${P}/logstore/explorer/hunts/run`, { perm: perms.INDICATORS_VIEW, rate: { key: 'logstore-hunt', max: 10, windowMs: 60_000 } }, async ({ session, ip, query }) => {
+      explorerOn();
+      const id = Array.isArray(query.hunt) ? query.hunt[0] : query.hunt;
+      const hunt = typeof id === 'string' ? findHunt(id) : null;
+      if (!hunt) throw new ctx.HttpError(400, 'Filtre invalide : hunt', 'bad_filter');
+      const cfg = { ...config, logstore: { ...ls, url: url.url } };
+      let res;
+      try {
+        buildEventsQuery({ hours: query.hours, instance: query.instance, site: query.site }); // valide les filtres communs avant tout appel sortant
+        res = await runHunt(hunt, { hours: query.hours, instance: query.instance, site: query.site, fetchEvents: (q) => fetchEvents({ config: cfg, token, query: q }) });
+      } catch (e) { explorerFail(e); }
+      const failed = res.results.filter((r) => r.error);
+      if (failed.length === res.results.length) explorerFail({ code: failed[0].error }); // tout a échoué : erreur explicite plutôt qu'un tableau vide
+      const hits = res.results.reduce((n, r) => n + (r.count || 0), 0);
+      await ctx.audit(session.username, 'logstore.explorer.hunt', null, ip, { hunt: hunt.id, filters: res.used, checks: res.results.length, hits, failed: failed.length });
+      return { hunt: hunt.id, name: hunt.name, hours: Number.parseInt(query.hours, 10) || 24, generated_at: new Date().toISOString(), partial: failed.length > 0, results: res.results };
     });
 
     router.get(`${P}/logstore/overview`, { perm: perms.VIEW, rate: { key: 'logstore-overview', max: 30, windowMs: 60_000 } }, async ({ query }) => {

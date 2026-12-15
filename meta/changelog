@@ -1,3 +1,48 @@
+Version 1.2.1 - 2026/12/15
+
+[Improvement] : Ajout d'un ensemble de régle dans Analyzer pour IIS Nemesis
+
+Version 1.2.0 - 2026/11/12
+
+> Dépréciation de l'agent Analyser Node, seul l'agent Analyser Go est maintenu
+
+[Feature] : Nouveau service Hub permettant d'avoir une vue globale de plusieurs tableaux de bord NGX Ops
+[Feature] : Nouveau service Logstore qui collecte les logs et les stocke en base de données sur le long terme avec analyse et corrélation des données
+[Feature] : Intégration facultative de Redis
+[Feature] : Sauvegarde vers S3 depuis le tableau de bord de Nginx et de la configuration
+[Improvement] : Passage à Node 26
+[Improvement] : Passage à Go 1.27
+[Improvement] : Nouvelle UI avec thème clair / sombre
+[Improvement] : Configuration des intégrations par formulaire
+[Improvement] : Les rapports (digest) sont maintenant envoyés au format HTML
+[Improvement] : Gestion des conteneurs (agent) améliorée et uniformisée
+[Improvement] : Nouvelles tâches planifiées de gestion des conteneurs
+[Bugs] : Multiples corrections
+[Translate] : Traduction de la page Certbot SSL qui était manquante
+
+Version 1.1.0 - 2026/10/21
+
+Nginx Control devient NGX Ops, ce changement de nom a été décidé pour  pérenniser le projet et éviter tout conflit avec F5 Inc et la marque Nginx et le produit Nginx Controller API.
+
+- IMPROVEMENT: Réécriture de Nginx Agent Analyzer en Go
+- IMPROVEMENT: Intégration du blocklist IP interne basé sur les règles d'analyse
+- IMPROVEMENT: Dans les contrôles Nginx : ajout de la possibilité de tester dans un conteneur ephemere
+- IMPROVEMENT: Possibilite d'enroller un agent Nginx directement depuis le dashboard
+- IMPROVEMENT: Ajout d'une page pour gérer les conteneurs lié à Nginx Control
+- IMPROVEMENT: Analyse - affichage des informations qui ont été "appris"
+- IMPROVEMENT|UI: Refonte systeme de tache (scheduler) - passage yaml à sqllite
+- IMPROVEMENT|UI: Refonte du systeme de notification - passage yaml à sqllite
+- FEATURE: Systeme de synchro de certicat LE entre plusieurs Nginx Control
+- FEATURE: Implémentation HTTP Challenge (Anubis + builtin)
+- FEATURE: WAF Emulé
+- FEATURE: Liaison avec NGX Ops Intelligence
+- UI: Ajout d'une zone de recherche global en Header
+- UI: Zone de recherche dans les fichiers de conf
+- UI: Amélioration de la page configuration
+- CONF: Possibilité de configurer UA utiliser pour les requetes HTTP (HTTP_USER_AGENT)
+- CONF: Il est possible maintenant d'ignorer l'analyse en fonction du status http, cela permet de reduire la charger de Agent notamment sur des code 444 qui ne sont plus passer dans le moteur de regles 
+ 
+--
 Version 1.0.1
 
 Bug fixes:

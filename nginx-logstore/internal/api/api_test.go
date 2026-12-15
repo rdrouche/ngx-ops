@@ -264,6 +264,7 @@ func TestQueriesAndStats(t *testing.T) {
 		"": len(evs), "site=b.example": 2, "site=B.Example": 2, "status=404": 5, "status=4xx": 5, "status=5xx": 1,
 		"source=waf": 1, "action=blocked": 1, "ip=198.51.100.1": 2, "ua=curl": 2, "ua=CURL": 2, "path=wp-": 2,
 		"instance=web1": len(evs), "instance=autre": 0, "source=access&status=2xx": 2,
+		"path_min_len=12": 2, "path_min_len=1": len(evs), "path_min_len=2048": 0, "path_min_len=12&path=wp-": 1,
 	}
 	for q, want := range checks {
 		if got := count(q); got != want {
@@ -349,7 +350,7 @@ func TestQueriesAndStats(t *testing.T) {
 	}
 
 	// paramètres invalides
-	for _, q := range []string{"from=hier", "since=0s", "status=999", "source=x", "action=x", "limit=0", "limit=9999", "cursor=%%%", "ip=pasune-ip"} {
+	for _, q := range []string{"from=hier", "since=0s", "status=999", "source=x", "action=x", "limit=0", "limit=9999", "cursor=%%%", "ip=pasune-ip", "path_min_len=0", "path_min_len=2049", "path_min_len=x", "path_min_len=-1"} {
 		if code, _ := e.get("/v1/events?"+q, e.read); code != 400 {
 			t.Errorf("%s: attendu 400, obtenu %d", q, code)
 		}
